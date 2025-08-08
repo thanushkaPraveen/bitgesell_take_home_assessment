@@ -1,7 +1,92 @@
 [
-  { "id": 1, "name": "Laptop Pro", "category": "Electronics", "price": 2499 },
-  { "id": 2, "name": "Noise Cancelling Headphones", "category": "Electronics", "price": 399 },
-  { "id": 3, "name": "Ultra‑Wide Monitor", "category": "Electronics", "price": 999 },
-  { "id": 4, "name": "Ergonomic Chair", "category": "Furniture", "price": 799 },
-  { "id": 5, "name": "Standing Desk", "category": "Furniture", "price": 1199 }
+  {
+    "id": 1,
+    "name": "Laptop Pro",
+    "category": "Electronics",
+    "price": 2499
+  },
+  {
+    "id": 2,
+    "name": "Noise Cancelling Headphones",
+    "category": "Electronics",
+    "price": 399
+  },
+  {
+    "id": 3,
+    "name": "Ultra‑Wide Monitor",
+    "category": "Electronics",
+    "price": 999
+  },
+  {
+    "id": 4,
+    "name": "Ergonomic Chair",
+    "category": "Furniture",
+    "price": 799
+  },
+  {
+    "id": 5,
+    "name": "Standing Desk",
+    "category": "Furniture",
+    "price": 1199
+  },
+  {
+    "id": 1754689272458,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754689344196,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754689880212,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690167454,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690251405,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690262761,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690570230,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690589953,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690605563,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  },
+  {
+    "id": 1754690829162,
+    "name": "Test Item",
+    "category": "Test Category",
+    "price": 100
+  }
 ]

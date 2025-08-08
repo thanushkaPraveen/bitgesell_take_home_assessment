@@ -1,46 +1,78 @@
+// src/routes/items.js
 const express = require('express');
-const fs = require('fs');
+const fs = require('fs/promises');
 const path = require('path');
+
 const router = express.Router();
 const DATA_PATH = path.join(__dirname, '../../../data/items.json');
 
-// Utility to read data (intentionally sync to highlight blocking issue)
-function readData() {
-  const raw = fs.readFileSync(DATA_PATH);
-  return JSON.parse(raw);
+// ----- simple cache so we don't parse on every request unnecessarily -----
+let cache = { items: null, mtimeMs: 0 };
+
+// load items with mtime-aware cache
+async function loadItems() {
+  const stats = await fs.stat(DATA_PATH);
+  if (!cache.items || stats.mtimeMs !== cache.mtimeMs) {
+    const raw = await fs.readFile(DATA_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    cache = { items: parsed, mtimeMs: stats.mtimeMs };
+  }
+  return cache.items;
 }
 
-// GET /api/items
-router.get('/', (req, res, next) => {
+// persist items and bump cache
+async function saveItems(items) {
+  await fs.writeFile(DATA_PATH, JSON.stringify(items, null, 2), 'utf8');
+  const stats = await fs.stat(DATA_PATH);
+  cache = { items, mtimeMs: stats.mtimeMs };
+}
+
+// GET /api/items?q=&page=&limit=
+router.get('/', async (req, res, next) => {
   try {
-    const data = readData();
-    const { limit, q } = req.query;
-    let results = data;
+    const { q = '', page = '1', limit = '10' } = req.query;
 
-    if (q) {
-      // Simple substring search (sub‑optimal)
-      results = results.filter(item => item.name.toLowerCase().includes(q.toLowerCase()));
-    }
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
 
-    if (limit) {
-      results = results.slice(0, parseInt(limit));
-    }
+    const data = await loadItems();
 
-    res.json(results);
+    // basic case-insensitive substring search on "name"
+    const filtered = q
+      ? data.filter((item) =>
+          String(item.name || '').toLowerCase().includes(String(q).toLowerCase())
+        )
+      : data;
+
+    const total = filtered.length;
+    const start = (pageNum - 1) * pageSize;
+    const results = filtered.slice(start, start + pageSize);
+
+    res.json({
+      results,
+      meta: { total, page: pageNum, limit: pageSize, pages: Math.ceil(total / pageSize) },
+    });
   } catch (err) {
     next(err);
   }
 });
 
 // GET /api/items/:id
-router.get('/:id', (req, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
-    const data = readData();
-    const item = data.find(i => i.id === parseInt(req.params.id));
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) {
+      const error = new Error('Invalid ID');
+      error.status = 400;
+      throw error;
+    }
+
+    const data = await loadItems();
+    const item = data.find((i) => i.id === id);
     if (!item) {
-      const err = new Error('Item not found');
-      err.status = 404;
-      throw err;
+      const error = new Error('Item not found');
+      error.status = 404;
+      throw error;
     }
     res.json(item);
   } catch (err) {
@@ -49,15 +81,41 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/items
-router.post('/', (req, res, next) => {
+router.post('/', async (req, res, next) => {
   try {
-    // TODO: Validate payload (intentional omission)
-    const item = req.body;
-    const data = readData();
-    item.id = Date.now();
-    data.push(item);
-    fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
-    res.status(201).json(item);
+    const { name, category, price } = req.body || {};
+
+    // minimal validation
+    if (!name || typeof name !== 'string') {
+      const e = new Error('Field "name" is required (string).');
+      e.status = 400;
+      throw e;
+    }
+    if (!category || typeof category !== 'string') {
+      const e = new Error('Field "category" is required (string).');
+      e.status = 400;
+      throw e;
+    }
+    const priceNum = Number(price);
+    if (!Number.isFinite(priceNum) || priceNum < 0) {
+      const e = new Error('Field "price" must be a non-negative number.');
+      e.status = 400;
+      throw e;
+    }
+
+    const data = await loadItems();
+
+    const newItem = {
+      id: Date.now(), // simple ID; fine for demo
+      name: name.trim(),
+      category: category.trim(),
+      price: priceNum,
+    };
+
+    data.push(newItem);
+    await saveItems(data);
+
+    res.status(201).json(newItem);
   } catch (err) {
     next(err);
   }
