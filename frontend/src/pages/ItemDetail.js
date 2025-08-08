@@ -1,3 +1,4 @@
+// src/pages/ItemDetail.js
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -7,10 +8,14 @@ function ItemDetail() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch('/api/items/' + id)
+    const ac = new AbortController();
+    fetch(`/api/items/${id}`, { signal: ac.signal })
       .then(res => res.ok ? res.json() : Promise.reject(res))
       .then(setItem)
-      .catch(() => navigate('/'));
+      .catch((err) => {
+        if (err.name !== 'AbortError') navigate('/');
+      });
+    return () => ac.abort();
   }, [id, navigate]);
 
   if (!item) return <p>Loading...</p>;
